@@ -115,3 +115,44 @@ aside h2{font:900 29px/.95 var(--big);margin:0}
 @keyframes snow-drift{from{transform:translate3d(-8px,-40px,0)}to{transform:translate3d(12px,150px,0)}}
 @keyframes water-glide{from{transform:translate3d(-5%,0,0)}to{transform:translate3d(5%,2%,0)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Small sky details layered onto the original palette and layout. */
+#orb{box-shadow:0 0 38px 10px color-mix(in srgb,var(--sun),transparent 58%),0 0 110px 34px color-mix(in srgb,var(--sun),transparent 78%)}
+header{position:relative;z-index:2}
+
+/* Time-aware accents stay inside the established Sky Start palette. */
+body[data-weather="clear"][data-dayphase="dawn"]{--atmo:#ffbd7c;--pink:#ec8062;--sun:#ffe1a1}
+body[data-weather="clear"][data-dayphase="dusk"]{--atmo:#ff9a70;--pink:#ee6e62;--sun:#ffd078}
+body[data-weather="clear"][data-dayphase="night"]{--atmo:#9caeff;--pink:#ff7890;--sun:#c5d0ff}
+.ground{border-top-color:var(--atmo)}
+.launch,aside{box-shadow:7px 7px 0 var(--atmo),0 0 22px color-mix(in srgb,var(--atmo),transparent 83%)}
+#search::before{content:"";position:absolute;z-index:1;left:17px;top:22px;width:13px;height:13px;border:2px solid var(--ink);border-radius:50%;pointer-events:none}
+#search::after{content:"";position:absolute;z-index:1;left:31px;top:34px;width:8px;height:2px;background:var(--ink);transform:rotate(48deg);transform-origin:left center;pointer-events:none}
+#q{padding:13px 16px 13px 48px;border-radius:10px;background:linear-gradient(125deg,#fffdf3,#f8f2de 70%);box-shadow:5px 5px 0 var(--ink),0 0 17px color-mix(in srgb,var(--atmo),transparent 58%);transition:box-shadow .2s,border-color .2s}
+#q:focus{border-color:var(--pink);outline:0;box-shadow:5px 5px 0 var(--ink),0 0 0 3px color-mix(in srgb,var(--pink),transparent 60%),0 0 22px color-mix(in srgb,var(--atmo),transparent 48%)}
+#q::placeholder{opacity:.62}
+#search-hint{display:block;margin:10px 0 0 3px;color:color-mix(in srgb,var(--paper),white 15%);font-size:11px;opacity:.78}
+#search-hint kbd{padding:1px 4px;border:1px solid currentColor;background:#ffffff15;font:600 10px "Instrument Sans",system-ui,sans-serif}
+#shortcut-summary:not(:empty){margin-right:5px}
+#shortcuts-dialog{width:min(560px,calc(100vw - 28px));max-height:calc(100vh - 28px);overflow-y:auto;padding:0;color:var(--ink);background:var(--paper);border:4px solid var(--ink);box-shadow:9px 9px 0 var(--pink)}
+#shortcuts-dialog::backdrop{background:#090921cc}
+.shortcut-intro{margin:14px 18px;color:color-mix(in srgb,var(--ink),transparent 20%);font-size:13px}
+.shortcut-intro kbd{padding:2px 5px;border:1px solid var(--ink);background:#fff;font-size:11px}
+#shortcut-list{display:grid;gap:6px;margin:0 16px 14px}
+#shortcut-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid color-mix(in srgb,var(--ink),transparent 75%);background:color-mix(in srgb,var(--paper),white 35%)}
+#shortcut-list li>span{display:grid;gap:3px;min-width:0}#shortcut-list small{overflow-wrap:anywhere;opacity:.7}
+#shortcut-list button,#shortcuts-reset,#shortcuts-close{padding:5px 8px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);font-size:11px}
+#shortcut-form{display:grid;grid-template-columns:1fr 120px;gap:10px;margin:0 16px}
+#shortcut-form label{display:grid;gap:4px;font-size:12px;font-weight:600}
+#shortcut-form label:nth-of-type(3){grid-column:1/-1}
+#shortcut-form input{width:100%;padding:8px;border:1px solid color-mix(in srgb,var(--ink),transparent 50%);background:#fff;color:var(--ink)}
+#shortcut-form button{justify-self:start;padding:8px 12px;background:var(--ink);color:var(--paper)}
+#shortcut-status{min-height:20px;margin:10px 16px 14px;font-size:12px}
+#shortcut-status:empty{display:none}
+#hits{max-height:52vh;overflow-y:auto;overscroll-behavior:contain}
+#hits li{padding:0}
+#hits li button{display:flex;align-items:center;gap:12px;width:100%;padding:9px 16px;border:0;background:transparent;color:inherit;text-align:left}
+#hits li button:focus-visible{outline:2px solid var(--sun);outline-offset:-3px}
+#hits li button span{flex:1;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:520px){#q{padding-left:44px}}
+@media(max-width:520px){#shortcut-form{grid-template-columns:1fr}#shortcut-form label:nth-of-type(3){grid-column:auto}.help-head{align-items:flex-start}}

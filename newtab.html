@@ -49,7 +49,8 @@
     </main>
     <section class="ground">
       <form id="search" autocomplete="off">
-        <input id="q" autofocus aria-label="Search sites, tabs and the web" placeholder="Find a tab, a site, or search the web" />
+        <input id="q" autofocus aria-label="Search tabs, favourites, and the web" aria-describedby="search-hint" placeholder="Search tabs, favourites, or the web" />
+        <small id="search-hint"><span id="shortcut-summary"></span>Press Tab, then J/K to browse suggestions · Ctrl+K opens shortcut settings · ? opens quick controls.</small>
         <ul id="hits"></ul>
       </form>
       <div class="launch">
@@ -87,13 +88,25 @@
         <div><kbd>/</kbd><span>Jump to search</span></div>
         <div><kbd>1–5</kbd><span>Switch sections</span></div>
         <div><kbd>H</kbd><kbd>L</kbd><span>Previous / next section</span></div>
-        <div><kbd>J</kbd><kbd>K</kbd><span>Move through tiles</span></div>
-        <div><kbd>← ↑ ↓ →</kbd><span>Move through tiles</span></div>
+        <div><kbd>J</kbd><kbd>K</kbd><span>Move through tiles; move suggestions after Tab</span></div>
         <div><kbd>Q W E R T A S D F G</kbd><span>Open visible tiles; Shift opens a new tab</span></div>
         <div><kbd>Esc</kbd><span>Close the guide or suggestions</span></div>
       </div>
-      <p class="help-foot">Search shortcuts: <kbd>yt</kbd>, <kbd>gh</kbd>, <kbd>w</kbd> + a query</p>
+      <p class="help-foot">Search shortcuts: <kbd>Ctrl K</kbd> opens settings. Actions: <kbd>&gt;task</kbd>, <kbd>&gt;weather</kbd>, <kbd>&gt;tabs</kbd>, <kbd>&gt;recent</kbd>, <kbd>&gt;most</kbd></p>
     </dialog>
+    <dialog id="shortcuts-dialog" aria-labelledby="shortcuts-title">
+      <div class="help-head"><h2 id="shortcuts-title">Search shortcuts</h2><div><button id="shortcuts-reset" type="button">Restore defaults</button><button id="shortcuts-close" type="button" aria-label="Close shortcut settings">Close</button></div></div>
+      <p class="shortcut-intro"><span id="shortcut-example"></span> Use {query} in the URL where the search text belongs.</p>
+      <ul id="shortcut-list" aria-label="Saved search shortcuts"></ul>
+      <form id="shortcut-form">
+        <label>Website name<input id="shortcut-name" placeholder="Twitch" required /></label>
+        <label>Shortcut<input id="shortcut-key" placeholder="tw" maxlength="16" required /></label>
+        <label>Search URL with {query}<input id="shortcut-url" placeholder="https://www.twitch.tv/search?term={query}" required /></label>
+        <button type="submit">Add shortcut</button>
+      </form>
+      <p id="shortcut-status" role="status" aria-live="polite"></p>
+    </dialog>
+
     <script src="app.js"></script>
     <script src="weather.js"></script>
   </body>

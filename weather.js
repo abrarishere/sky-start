@@ -74,16 +74,17 @@
       z: rand(0.3, 1),
     }));
     if (still) frame(0);
-    else if (drops.length || clouds.length) scheduleFrame();
+    else if (drops.length) scheduleFrame();
+    else if (clouds.length) frame(performance.now());
     else ctx.clearRect(0, 0, W, H);
   }
 
   function scheduleFrame() {
-    if (still || document.hidden || (!drops.length && !clouds.length) || frameId || frameTimer) return;
+    if (still || document.hidden || !drops.length || frameId || frameTimer) return;
     frameTimer = setTimeout(() => {
       frameTimer = 0;
       frameId = requestAnimationFrame(frame);
-    }, 50);
+    }, 80);
   }
 
   function stopFrame() {
@@ -95,7 +96,7 @@
 
   function frame(t) {
     frameId = 0;
-    const dt = Math.min((t - last) / 1000, 0.05);
+    const dt = Math.min((t - last) / 1000, 0.08);
     last = t;
     const wind = now ? now.wind : 0;
     ctx.clearRect(0, 0, W, H);

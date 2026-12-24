@@ -21,7 +21,6 @@ let favs = load(
     ["GitHub", "https://github.com/"],
     ["YouTube", "https://youtube.com/"],
     ["Discord", "https://discord.com/app"],
-    ["Gmail", "https://mail.google.com/"],
     ["ChatGPT", "https://chatgpt.com/"],
   ].map(([name, url]) => ({ name, url })),
 );
@@ -30,6 +29,22 @@ save("sp-favs", favs);
 let browser = { freq: [], recent: [], closed: [], open: [] };
 let tasks = load("sp-tasks", []);
 let tab = load("sp-tab2", "freq");
+const defaultSearchShortcuts = [
+  { name: "Google", key: "g", template: "https://www.google.com/search?q={query}" },
+  { name: "GitHub", key: "gh", template: "https://github.com/search?q={query}" },
+  { name: "YouTube", key: "yt", template: "https://www.youtube.com/results?search_query={query}" },
+  { name: "Maps", key: "maps", template: "https://www.google.com/maps/search/?api=1&query={query}" },
+  { name: "Wikipedia", key: "w", template: "https://en.wikipedia.org/w/index.php?search={query}" },
+];
+const savedSearchShortcuts = load("sp-search-shortcuts", null);
+let searchShortcuts = (Array.isArray(savedSearchShortcuts) ? savedSearchShortcuts : defaultSearchShortcuts)
+  .filter((item) => item && typeof item.name === "string" && typeof item.key === "string" && typeof item.template === "string" && item.template.includes("{query}"))
+  .map((item) => ({ ...item, key: item.key.toLowerCase() }));
+const shortcutFor = (key) => searchShortcuts.find((item) => item.key === key.toLowerCase());
+function shortcutUrl(shortcut, query) {
+  if (shortcut.key === "gh" && /^([\w.-]+\/){1}[\w.-]+$/.test(query)) return `https://github.com/${query}`;
+  return shortcut.template.replaceAll("{query}", encodeURIComponent(query));
+}
 
 function el(tag, props = {}, ...kids) {
   const node = Object.assign(document.createElement(tag), props);
@@ -193,50 +208,170 @@ let hits = [],
 function drawHits() {
   $("hits").replaceChildren(
     ...hits.map((s, i) =>
-      el("li", { className: i === sel ? "on" : "", onmousedown(e) { e.preventDefault(); visit(s); } },
-        icon(s), el("span", { textContent: s.name }),
-        el("small", { textContent: s.id !== undefined ? "Switch to tab" : new URL(s.url).hostname })),
+      el("li", { className: i === sel ? "on" : "" },
+        el("button", { type: "button", ariaLabel: `${s.id !== undefined ? "Switch to tab" : "Open"}: ${s.name}`, onclick: () => visit(s) },
+          icon(s), el("span", { textContent: s.name }),
+          el("small", { textContent: s.id !== undefined ? "Switch to tab" : new URL(s.url).hostname }))),
     ),
   );
 }
 function find() {
   const q = $("q").value.trim().toLowerCase();
+  const routeMatch = q.match(/^@?([a-z][a-z0-9-]*)\s+(.+)$/i);
+  const routed = routeMatch && shortcutFor(routeMatch[1]);
+  const term = routed ? routeMatch[2].trim() : q;
   const seen = new Set();
-  hits = !q ? [] : [...browser.open, ...favs, ...browser.freq, ...browser.recent, ...browser.closed]
-    .filter((s) => (s.name + " " + s.url).toLowerCase().includes(q) && !seen.has(s.url) && seen.add(s.url))
-    .slice(0, 6);
+  const local = !term ? [] : [...browser.open, ...favs, ...browser.freq, ...browser.recent, ...browser.closed]
+    .filter((s) => (s.name + " " + s.url).toLowerCase().includes(term) && !seen.has(s.url) && seen.add(s.url))
+    .slice(0, 8);
+  const remote = term.length < 2 || term.startsWith(">") || term.startsWith("@") ? [] : routed
+    ? [{ name: `Search ${routed.name} for “${term}”`, url: shortcutUrl(routed, term) }]
+    : [{ name: `Search the web for “${term}”`, url: `https://duckduckgo.com/?q=${encodeURIComponent(term)}` }];
+  hits = [...(routed ? remote : local), ...(routed ? local : remote)].slice(0, 12);
   sel = hits.length && hits[0].name.toLowerCase().startsWith(q) ? 0 : -1;
   drawHits();
 }
 $("q").oninput = find;
-$("q").onblur = () => $("hits").replaceChildren();
+$("q").onblur = () => requestAnimationFrame(() => {
+  if (!$("hits").contains(document.activeElement)) $("hits").replaceChildren();
+});
 $("q").onfocus = find;
 $("q").onkeydown = (e) => {
   if (e.key === "Escape") $("q").blur();
+  if (e.key === "Tab" && !e.shiftKey && hits.length) {
+    e.preventDefault();
+    $("hits").querySelector("button")?.focus();
+    return;
+  }
   if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
   e.preventDefault();
   const n = hits.length + 1;
   sel = ((sel + 1 + (e.key === "ArrowDown" ? 1 : n - 1)) % n) - 1;
   drawHits();
 };
+$("hits").onkeydown = (e) => {
+  if (e.key.toLowerCase() !== "j" && e.key.toLowerCase() !== "k") return;
+  const buttons = [...$("hits").querySelectorAll("button")];
+  const current = buttons.indexOf(document.activeElement);
+  if (current < 0 || !buttons.length) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const next = (current + (e.key.toLowerCase() === "j" ? 1 : buttons.length - 1)) % buttons.length;
+  buttons[next].focus();
+};
+$("hits").onfocusout = (e) => {
+  if (!$("hits").contains(e.relatedTarget) && document.activeElement !== $("q")) $("hits").replaceChildren();
+};
 
+function runSearchCommand(q) {
+  const routed = q.match(/^@?([a-z][a-z0-9-]*)\s+(.+)$/i);
+  const shortcut = routed && shortcutFor(routed[1]);
+  if (shortcut) { location.href = shortcutUrl(shortcut, routed[2].trim()); return true; }
+  const action = q.match(/^>(task|search|weather|tabs|open|closed|favorites|favourites|recent|most)(?:\s+(.*))?$/i);
+  if (action) {
+    const command = action[1].toLowerCase(), value = (action[2] || "").trim();
+    if (command === "task") {
+      if (!value) { $("q").value = ">task "; $("q").focus(); return true; }
+      tasks.push({ text: value, done: false }); save("sp-tasks", tasks); renderTasks();
+      $("q").value = ""; $("hits").replaceChildren(); $("status").textContent = `Added task: ${value}`; return true;
+    }
+    if (command === "search") { if (value) location.href = "https://duckduckgo.com/?q=" + encodeURIComponent(value); return true; }
+    if (command === "weather") { $("q").value = ""; $("place").click(); return true; }
+    const sections = { tabs: "open", closed: "closed", favorites: "fav", favourites: "fav", recent: "recent", most: "freq" };
+    if (sections[command]) { choose(sections[command]); $("q").value = ""; $("hits").replaceChildren(); return true; }
+    if (command === "open") {
+      const term = value.toLowerCase();
+      const match = [...browser.open, ...favs, ...browser.freq, ...browser.recent, ...browser.closed]
+        .find((s) => `${s.name} ${s.url}`.toLowerCase().includes(term));
+      if (match) visit(match);
+      else { $("status").textContent = value ? `No tab or site found for “${value}”.` : "Type >open followed by a site or tab name."; }
+      return true;
+    }
+  }
+  const [key, ...rest] = q.split(" ");
+  const searchShortcut = shortcutFor(key);
+  if (searchShortcut && rest.length) { location.href = shortcutUrl(searchShortcut, rest.join(" ")); return true; }
+  if (/^(https?:\/\/\S+|[\w-]+(\.[\w-]+)*\.[a-z]{2,}(\/\S*)?)$/i.test(q)) {
+    location.href = /^http/i.test(q) ? q : "https://" + q;
+    return true;
+  }
+  return false;
+}
 $("search").onsubmit = (e) => {
   e.preventDefault();
   const q = $("q").value.trim();
   if (!q) return;
+  if (runSearchCommand(q)) return;
   if (hits[sel]) return visit(hits[sel]);
-  const engines = {
-    yt: "https://www.youtube.com/results?search_query=",
-    gh: "https://github.com/search?q=",
-    w: "https://en.wikipedia.org/w/index.php?search=",
-  };
-  const [key, ...rest] = q.split(" ");
-  if (engines[key] && rest.length)
-    location.href = engines[key] + encodeURIComponent(rest.join(" "));
-  else if (/^(https?:\/\/\S+|[\w-]+(\.[\w-]+)*\.[a-z]{2,}(\/\S*)?)$/i.test(q))
-    location.href = /^http/i.test(q) ? q : "https://" + q;
-  else location.href = "https://duckduckgo.com/?q=" + encodeURIComponent(q);
+  location.href = "https://duckduckgo.com/?q=" + encodeURIComponent(q);
 };
+
+const shortcutsDialog = $("shortcuts-dialog");
+function renderShortcuts() {
+  $("shortcut-summary").textContent = searchShortcuts.length
+    ? `Prefixes: ${searchShortcuts.map((item) => item.key).join(", ")} · `
+    : "";
+  $("shortcut-example").textContent = searchShortcuts.length
+    ? `Example: ${searchShortcuts[0].key} search terms. `
+    : "No shortcuts configured. Add one below or restore defaults. ";
+  const items = searchShortcuts.map((item) => {
+    const row = el("li", {},
+      el("span", {}, el("strong", { textContent: `${item.name} · ${item.key}` }), el("small", { textContent: item.template })),
+      el("button", { type: "button", textContent: "Remove", ariaLabel: `Remove ${item.name} shortcut`, onclick() {
+        searchShortcuts = searchShortcuts.filter((shortcut) => shortcut.key !== item.key);
+        save("sp-search-shortcuts", searchShortcuts);
+        renderShortcuts();
+        find();
+      } }));
+    return row;
+  });
+  if (!items.length) items.push(el("li", { textContent: "No shortcuts saved. Add one below." }));
+  $("shortcut-list").replaceChildren(...items);
+}
+function openShortcutSettings() {
+  renderShortcuts();
+  if (!shortcutsDialog.open) shortcutsDialog.showModal();
+}
+$("shortcuts-close").onclick = () => shortcutsDialog.close();
+$("shortcuts-reset").onclick = () => {
+  searchShortcuts = defaultSearchShortcuts.map((shortcut) => ({ ...shortcut }));
+  save("sp-search-shortcuts", searchShortcuts);
+  $("shortcut-status").textContent = "Default shortcuts restored.";
+  renderShortcuts();
+  find();
+};
+$("shortcut-form").onsubmit = (e) => {
+  e.preventDefault();
+  const name = $("shortcut-name").value.trim();
+  const key = $("shortcut-key").value.trim().replace(/^@/, "").toLowerCase();
+  const template = $("shortcut-url").value.trim();
+  if (!/^[a-z][a-z0-9-]{0,15}$/.test(key)) {
+    $("shortcut-status").textContent = "Use a shortcut starting with a letter; letters, numbers, and hyphens are allowed.";
+    return;
+  }
+  if (searchShortcuts.some((shortcut) => shortcut.key === key)) {
+    $("shortcut-status").textContent = `The shortcut “${key}” is already in use.`;
+    return;
+  }
+  if (!template.includes("{query}")) {
+    $("shortcut-status").textContent = "Include {query} where the search text should go.";
+    return;
+  }
+  try {
+    const parsed = new URL(template.replaceAll("{query}", "search"));
+    if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("Invalid protocol");
+  } catch {
+    $("shortcut-status").textContent = "Enter a valid http or https search URL.";
+    return;
+  }
+  searchShortcuts.push({ name, key, template });
+  save("sp-search-shortcuts", searchShortcuts);
+  e.target.reset();
+  $("shortcut-status").textContent = `Added ${name} as ${key}.`;
+  renderShortcuts();
+  find();
+};
+renderShortcuts();
 
 function renderTasks() {
   $("tasks").replaceChildren(
@@ -352,6 +487,7 @@ sky();
 render();
 renderTasks();
 setInterval(sky, 30e3);
+
 // refresh counts when coming back with the Back button
 addEventListener("pageshow", () => {
   $("q").value = "";
@@ -363,8 +499,7 @@ const site = (x) => ({ name: x.title || new URL(x.url).hostname, url: x.url });
 
 async function readBrowser() {
   const midnight = new Date().setHours(0, 0, 0, 0);
-  const [topSites, month, today, closed, open] = await Promise.all([
-    chrome.topSites.get(),
+  const [month, today, closed, open] = await Promise.all([
     chrome.history.search({
       text: "",
       startTime: Date.now() - 30 * 864e5,
@@ -375,13 +510,22 @@ async function readBrowser() {
     chrome.tabs.query({}),
   ]);
   const pages = month.filter(web);
+  const usage = new Map();
+  for (const page of pages) {
+    const url = new URL(page.url);
+    const host = url.hostname.replace(/^www\./, "");
+    const entry = usage.get(host) || { name: host, url: `${url.origin}/`, count: 0, last: 0 };
+    entry.count += page.visitCount || 1;
+    entry.last = Math.max(entry.last, page.lastVisitTime || 0);
+    usage.set(host, entry);
+  }
   const entry = (x) => ({
     ...site(x),
     count: x.visitCount,
     last: x.lastVisitTime,
   });
   browser = {
-    freq: topSites.filter(web).map(site),
+    freq: [...usage.values()].sort((a, b) => b.count - a.count || b.last - a.last).slice(0, 30),
     recent: [...pages]
       .sort((a, b) => b.lastVisitTime - a.lastVisitTime)
       .slice(0, 10)
@@ -400,15 +544,6 @@ async function readBrowser() {
       .filter(web)
       .map((t) => ({ ...site(t), id: t.id, windowId: t.windowId })),
   };
-  let added = false;
-  for (const s of browser.freq) {
-    if (!isFav(s)) {
-      if (favs.length >= 10) break;
-      favs.push({ name: s.name, url: s.url });
-      added = true;
-    }
-  }
-  if (added) save("sp-favs", favs);
   const hosts = {};
   today.filter(web).forEach((x) => {
     const h = new URL(x.url).hostname.replace(/^www\./, "");
@@ -433,6 +568,12 @@ addEventListener("focus", refresh);
 addEventListener("pageshow", refresh);
 
 addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    openShortcutSettings();
+    return;
+  }
+  if (shortcutsDialog.open) return;
   if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches("input, select, textarea")) return;
   if ($("help").open) return;
   if (e.key === "?") {

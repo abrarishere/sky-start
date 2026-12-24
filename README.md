@@ -18,6 +18,10 @@
 - Weather, sunrise, sunset and moon phase.
 - Search, favourites, history and open tabs.
 - A small task list and keyboard navigation.
+- Time-aware sky accents and reduced background animation.
+- Search prefixes for Google, GitHub, YouTube, Maps, and Wikipedia; add custom website shortcuts or remove any prefix.
+- Press Ctrl+K to manage search shortcuts; Most Visited ranks sites using the last 30 days of browser history.
+- Favourites stay manually customizable.
 
 ## Install
 

@@ -7,7 +7,6 @@
     "history",
     "sessions",
     "tabs",
-    "topSites",
     "favicon"
   ],
   "chrome_url_overrides": {
