@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sky Start</title>
+    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <main class="sky">
+      <svg class="back" id="stars" aria-hidden="true"></svg>
+      <svg
+        class="back"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path id="arc" />
+      </svg>
+      <div id="orb" aria-hidden="true"></div>
+      <canvas class="back" id="wx" aria-hidden="true"></canvas>
+      <header>
+        <div>
+          <div id="date"></div>
+        </div>
+        <div id="weather">
+          <button id="place" type="button">
+            Set your city for live weather
+          </button>
+          <form id="cityform" hidden>
+            <input
+              id="city"
+              placeholder="City name, then Enter"
+              aria-label="City"
+              autocomplete="off"
+            />
+          </form>
+          <a href="https://open-meteo.com/" id="credit"
+            >Weather by Open-Meteo</a
+          >
+          <div id="celestial" aria-live="polite"></div>
+        </div>
+      </header>
+      <div id="time"></div>
+      <svg class="ridge" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 80L170 48 300 74 520 30 700 72 880 52 1010 70 1200 34V100H0Z"/>
+      </svg>
+    </main>
+    <section class="ground">
+      <form id="search" autocomplete="off">
+        <input id="q" aria-label="Search sites, tabs and the web" placeholder="Find a tab, a site, or search the web" />
+        <ul id="hits"></ul>
+      </form>
+      <div class="launch">
+        <div class="panel-heading"><h2>Launch pad</h2><span>PINNED + HISTORY</span></div>
+        <div class="tabs" role="tablist">
+          <button role="tab" data-tab="freq">Most visited</button>
+          <button role="tab" data-tab="fav">Favourites</button>
+          <button role="tab" data-tab="recent">Recent</button>
+          <button role="tab" data-tab="closed">Closed</button>
+          <button role="tab" data-tab="open">Open tabs</button>
+          <button id="more" type="button" hidden></button>
+        </div>
+        <ul id="list"></ul>
+        <form id="add">
+          <input id="name" placeholder="Name" aria-label="Site name" required />
+          <input id="url" placeholder="example.com" aria-label="Site address" required />
+          <button>Add favourite</button>
+        </form>
+        <p id="status" role="status" aria-live="polite"></p>
+      </div>
+      <aside>
+        <div class="panel-heading"><h2>Tasks</h2><span>LOCAL LIST</span></div>
+        <form id="taskform"><input id="task" placeholder="Add a task" aria-label="New task" /></form>
+        <ul id="tasks"></ul>
+        <p id="stats">Reading history…</p>
+      </aside>
+    </section>
+    <dialog id="help" aria-labelledby="help-title">
+      <div class="help-head">
+        <h2 id="help-title">Quick controls</h2>
+        <button id="help-close" type="button" aria-label="Close keyboard guide">×</button>
+      </div>
+      <div class="help-rows">
+        <div><kbd>?</kbd><span>Show this guide</span></div>
+        <div><kbd>/</kbd><span>Jump to search</span></div>
+        <div><kbd>1–5</kbd><span>Switch sections</span></div>
+        <div><kbd>H</kbd><kbd>L</kbd><span>Previous / next section</span></div>
+        <div><kbd>J</kbd><kbd>K</kbd><span>Move through tiles</span></div>
+        <div><kbd>← ↑ ↓ →</kbd><span>Move through tiles</span></div>
+        <div><kbd>Q W E R T A S D F G</kbd><span>Open visible tiles; Shift opens a new tab</span></div>
+        <div><kbd>Esc</kbd><span>Close the guide or suggestions</span></div>
+      </div>
+      <p class="help-foot">Search shortcuts: <kbd>yt</kbd>, <kbd>gh</kbd>, <kbd>w</kbd> + a query</p>
+    </dialog>
+    <script src="app.js"></script>
+    <script src="weather.js"></script>
+  </body>
+</html>
