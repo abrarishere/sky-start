@@ -46,6 +46,11 @@
     const kind = fresh ? describe(now.code)[1] : "",
       cover = fresh ? now.cloud / 100 : 0;
     const code = fresh ? now.code : 0;
+    const tempFeel = !fresh ? "unknown" : now.temp <= 0 ? "freezing"
+      : now.temp <= 10 ? "cold"
+        : now.temp >= 32 ? "hot"
+          : now.temp >= 24 ? "warm" : "mild";
+    document.body.dataset.tempFeel = tempFeel;
     document.body.dataset.weather = code >= 95 ? "storm"
       : kind === "snow" ? "snow"
         : kind === "rain" ? "rain"
@@ -143,17 +148,22 @@
     const date = new Date();
     const knownNewMoon = Date.UTC(2000, 0, 6, 18, 14);
     const age = ((date.getTime() - knownNewMoon) / 864e5 % 29.530588 + 29.530588) % 29.530588;
-    const phase = ["New moon", "Waxing crescent", "First quarter", "Waxing gibbous", "Full moon", "Waning gibbous", "Last quarter", "Waning crescent"];
     const index = Math.round(age / 29.530588 * 8) % 8;
-    const name = phase[index];
+    const phases = ["New moon", "Waxing crescent", "First quarter", "Waxing gibbous", "Full moon", "Waning gibbous", "Last quarter", "Waning crescent"];
     document.body.classList.toggle("full-moon", index === 4);
     document.body.dataset.moon = String(index);
     document.documentElement.style.setProperty("--lunar-glow", [0.025, 0.07, 0.13, 0.2, 0.4, 0.2, 0.13, 0.07][index]);
+    const hijriDate = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      era: "short",
+    }).format(date);
     const time = (value) => new Date(value).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
     const sunTimes = city && now?.sunrise && now?.sunset
       ? `Sunrise ${time(now.sunrise)} · Sunset ${time(now.sunset)} · `
       : city ? "Sun times loading · " : "";
-    $("celestial").textContent = `${sunTimes}${name}`;
+    $("celestial").textContent = `${sunTimes}${phases[index]} · ${hijriDate}`;
   }
 
   async function get(url) {
