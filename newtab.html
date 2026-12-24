@@ -4,7 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Sky Start</title>
-    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="app.css" />
   </head>
   <body>
@@ -43,18 +46,37 @@
         </div>
       </header>
       <div id="time"></div>
-      <svg class="ridge" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 80L170 48 300 74 520 30 700 72 880 52 1010 70 1200 34V100H0Z"/>
+      <svg
+        class="ridge"
+        viewBox="0 0 1200 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M0 80L170 48 300 74 520 30 700 72 880 52 1010 70 1200 34V100H0Z"
+        />
       </svg>
     </main>
     <section class="ground">
       <form id="search" autocomplete="off">
-        <input id="q" autofocus aria-label="Search tabs, favourites, and the web" aria-describedby="search-hint" placeholder="Search tabs, favourites, or the web" />
-        <small id="search-hint"><span id="shortcut-summary"></span>Press Tab, then J/K to browse suggestions · Ctrl+K opens shortcut settings · ? opens quick controls · /quit closes this window.</small>
+        <input
+          id="q"
+          aria-label="Search tabs, favourites, and the web"
+          aria-describedby="search-hint"
+          placeholder="Search tabs, favourites, or the web"
+        />
+        <small id="search-hint"
+          ><span id="shortcut-summary"></span>Press Tab, then J/K to browse
+          suggestions · Ctrl+K opens shortcut settings · ? opens quick controls
+          · /quit closes this window.</small
+        >
         <ul id="hits"></ul>
       </form>
       <div class="launch">
-        <div class="panel-heading"><h2>Launch pad</h2><span>PINNED + HISTORY</span></div>
+        <div class="panel-heading">
+          <h2>Launch pad</h2>
+          <span>PINNED + HISTORY</span>
+        </div>
         <div class="tabs" role="tablist">
           <button role="tab" data-tab="freq">Most visited</button>
           <button role="tab" data-tab="fav">Favourites</button>
@@ -64,44 +86,95 @@
           <button id="more" type="button" hidden></button>
         </div>
         <ul id="list"></ul>
-        <form id="add">
-          <input id="name" placeholder="Name" aria-label="Site name" required />
-          <input id="url" placeholder="example.com" aria-label="Site address" required />
-          <button>Add favourite</button>
-        </form>
-        <p id="status" role="status" aria-live="polite"></p>
       </div>
       <aside>
-        <div class="panel-heading"><h2>Tasks</h2><span>LOCAL LIST</span></div>
-        <form id="taskform"><input id="task" placeholder="Add a task" aria-label="New task" /></form>
+        <div class="panel-heading">
+          <h2>Tasks</h2>
+          <span>LOCAL LIST</span>
+        </div>
+        <form id="taskform">
+          <input id="task" placeholder="Add a task" aria-label="New task" />
+        </form>
         <ul id="tasks"></ul>
         <p id="stats">Reading history…</p>
       </aside>
     </section>
+    <dialog id="fav-dialog" aria-labelledby="fav-title">
+      <div class="help-head">
+        <h2 id="fav-title">Add favourite</h2>
+        <button id="fav-close" type="button" aria-label="Close">×</button>
+      </div>
+      <form id="add">
+        <input id="name" placeholder="Name" aria-label="Site name" required />
+        <input id="url" placeholder="example.com" aria-label="Site address" required />
+        <button>Add favourite</button>
+      </form>
+      <p id="status" role="status" aria-live="polite"></p>
+    </dialog>
     <dialog id="help" aria-labelledby="help-title">
       <div class="help-head">
         <h2 id="help-title">Quick controls</h2>
-        <button id="help-close" type="button" aria-label="Close keyboard guide">×</button>
+        <button id="help-close" type="button" aria-label="Close keyboard guide">
+          ×
+        </button>
       </div>
       <div class="help-rows">
         <div><kbd>?</kbd><span>Show this guide</span></div>
         <div><kbd>/</kbd><span>Jump to search</span></div>
         <div><kbd>1–5</kbd><span>Switch sections</span></div>
         <div><kbd>H</kbd><kbd>L</kbd><span>Previous / next section</span></div>
-        <div><kbd>J</kbd><kbd>K</kbd><span>Move through tiles; move suggestions after Tab</span></div>
-        <div><kbd>Q W E R T A S D F G</kbd><span>Open visible tiles; Shift opens a new tab</span></div>
+        <div>
+          <kbd>J</kbd><kbd>K</kbd
+          ><span>Move through tiles; move suggestions after Tab</span>
+        </div>
+        <div>
+          <kbd>Q W E R T A S D F G</kbd
+          ><span>Open visible tiles; Shift opens a new tab</span>
+        </div>
         <div><kbd>Esc</kbd><span>Close the guide or suggestions</span></div>
       </div>
-      <p class="help-foot">Search shortcuts: <kbd>Ctrl K</kbd> opens settings. Actions: <kbd>&gt;task</kbd>, <kbd>&gt;weather</kbd>, <kbd>&gt;tabs</kbd>, <kbd>&gt;recent</kbd>, <kbd>&gt;most</kbd>, <kbd>/quit</kbd></p>
+      <p class="help-foot">
+        Search shortcuts: <kbd>Ctrl K</kbd> opens settings. Actions:
+        <kbd>&gt;task</kbd>, <kbd>&gt;weather</kbd>, <kbd>&gt;tabs</kbd>,
+        <kbd>&gt;recent</kbd>, <kbd>&gt;most</kbd>, <kbd>/quit</kbd>
+      </p>
     </dialog>
     <dialog id="shortcuts-dialog" aria-labelledby="shortcuts-title">
-      <div class="help-head"><h2 id="shortcuts-title">Search shortcuts</h2><div><button id="shortcuts-reset" type="button">Restore defaults</button><button id="shortcuts-close" type="button" aria-label="Close shortcut settings">Close</button></div></div>
-      <p class="shortcut-intro"><span id="shortcut-example"></span> Use {query} in the URL where the search text belongs.</p>
+      <div class="help-head">
+        <h2 id="shortcuts-title">Search shortcuts</h2>
+        <div>
+          <button id="shortcuts-reset" type="button">Restore defaults</button
+          ><button
+            id="shortcuts-close"
+            type="button"
+            aria-label="Close shortcut settings"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+      <p class="shortcut-intro">
+        <span id="shortcut-example"></span> Use {query} in the URL where the
+        search text belongs.
+      </p>
       <ul id="shortcut-list" aria-label="Saved search shortcuts"></ul>
       <form id="shortcut-form">
-        <label>Website name<input id="shortcut-name" placeholder="Twitch" required /></label>
-        <label>Shortcut<input id="shortcut-key" placeholder="tw" maxlength="16" required /></label>
-        <label>Search URL with {query}<input id="shortcut-url" placeholder="https://www.twitch.tv/search?term={query}" required /></label>
+        <label
+          >Website name<input id="shortcut-name" placeholder="Twitch" required
+        /></label>
+        <label
+          >Shortcut<input
+            id="shortcut-key"
+            placeholder="tw"
+            maxlength="16"
+            required
+        /></label>
+        <label
+          >Search URL with {query}<input
+            id="shortcut-url"
+            placeholder="https://www.twitch.tv/search?term={query}"
+            required
+        /></label>
         <button type="submit">Add shortcut</button>
       </form>
       <p id="shortcut-status" role="status" aria-live="polite"></p>
