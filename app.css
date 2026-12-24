@@ -129,6 +129,7 @@ body[data-weather="clear"][data-dayphase="night"]{--atmo:#9caeff;--pink:#ff7890;
 #search::before{content:"";position:absolute;z-index:1;left:17px;top:22px;width:13px;height:13px;border:2px solid var(--ink);border-radius:50%;pointer-events:none}
 #search::after{content:"";position:absolute;z-index:1;left:31px;top:34px;width:8px;height:2px;background:var(--ink);transform:rotate(48deg);transform-origin:left center;pointer-events:none}
 #q{padding:13px 16px 13px 48px;border-radius:10px;background:linear-gradient(125deg,#fffdf3,#f8f2de 70%);box-shadow:5px 5px 0 var(--ink),0 0 17px color-mix(in srgb,var(--atmo),transparent 58%);transition:box-shadow .2s,border-color .2s}
+#q{padding-right:76px}
 #q:focus{border-color:var(--pink);outline:0;box-shadow:5px 5px 0 var(--ink),0 0 0 3px color-mix(in srgb,var(--pink),transparent 60%),0 0 22px color-mix(in srgb,var(--atmo),transparent 48%)}
 #q::placeholder{opacity:.62}
 #search-hint{display:block;margin:10px 0 0 3px;color:color-mix(in srgb,var(--paper),white 15%);font-size:11px;opacity:.78}
@@ -149,7 +150,7 @@ body[data-weather="clear"][data-dayphase="night"]{--atmo:#9caeff;--pink:#ff7890;
 #shortcut-form button{justify-self:start;padding:8px 12px;background:var(--ink);color:var(--paper)}
 #shortcut-status{min-height:20px;margin:10px 16px 14px;font-size:12px}
 #shortcut-status:empty{display:none}
-#hits{max-height:52vh;overflow-y:auto;overscroll-behavior:contain}
+#hits{max-height:60vh;overflow-y:auto;overscroll-behavior:contain}
 #hits li{padding:0}
 #hits li button{display:flex;align-items:center;gap:12px;width:100%;padding:9px 16px;border:0;background:transparent;color:inherit;text-align:left}
 #hits li button:focus-visible{outline:2px solid var(--sun);outline-offset:-3px}

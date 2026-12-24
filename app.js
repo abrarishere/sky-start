@@ -205,6 +205,7 @@ $("add").onsubmit = (e) => {
 
 let hits = [],
   sel = -1;
+let suggestionRequest = 0;
 function drawHits() {
   $("hits").replaceChildren(
     ...hits.map((s, i) =>
@@ -215,21 +216,43 @@ function drawHits() {
     ),
   );
 }
-function find() {
+async function find() {
   const q = $("q").value.trim().toLowerCase();
   const routeMatch = q.match(/^@?([a-z][a-z0-9-]*)\s+(.+)$/i);
   const routed = routeMatch && shortcutFor(routeMatch[1]);
   const term = routed ? routeMatch[2].trim() : q;
-  const seen = new Set();
-  const local = !term ? [] : [...browser.open, ...favs, ...browser.freq, ...browser.recent, ...browser.closed]
-    .filter((s) => (s.name + " " + s.url).toLowerCase().includes(term) && !seen.has(s.url) && seen.add(s.url))
-    .slice(0, 8);
+  const request = ++suggestionRequest;
+  const local = [...browser.open, ...favs, ...browser.freq, ...browser.recent, ...browser.closed];
   const remote = term.length < 2 || term.startsWith(">") || term.startsWith("@") ? [] : routed
     ? [{ name: `Search ${routed.name} for “${term}”`, url: shortcutUrl(routed, term) }]
     : [{ name: `Search the web for “${term}”`, url: `https://duckduckgo.com/?q=${encodeURIComponent(term)}` }];
-  hits = [...(routed ? remote : local), ...(routed ? local : remote)].slice(0, 12);
-  sel = hits.length && hits[0].name.toLowerCase().startsWith(q) ? 0 : -1;
-  drawHits();
+  const renderMatches = (historyMatches = []) => {
+    const visibleButtons = [...$("hits").querySelectorAll("button")];
+    const focusedIndex = visibleButtons.indexOf(document.activeElement);
+    const seen = new Set();
+    const domains = new Map();
+    const matches = [...local, ...historyMatches]
+      .filter((s) => {
+        if (!(s.name + " " + s.url).toLowerCase().includes(term) || seen.has(s.url)) return false;
+        seen.add(s.url);
+        const host = new URL(s.url).hostname.replace(/^www\./, "");
+        const count = domains.get(host) || 0;
+        if (count >= 1) return false;
+        domains.set(host, count + 1);
+        return true;
+      })
+      .slice(0, 10);
+    hits = [...remote, ...matches].slice(0, 12);
+    sel = hits.length && hits[0].name.toLowerCase().startsWith(q) ? 0 : -1;
+    drawHits();
+    if (focusedIndex >= 0) $("hits").querySelectorAll("button")[Math.min(focusedIndex, hits.length - 1)]?.focus();
+  };
+  renderMatches();
+  if (term.length < 2 || term.startsWith(">") || term.startsWith("@")) return;
+  try {
+    const historyMatches = await chrome.history.search({ text: term, maxResults: 40 });
+    if (request === suggestionRequest && $("q").value.trim().toLowerCase() === q) renderMatches(historyMatches.filter(web).map(site));
+  } catch {}
 }
 $("q").oninput = find;
 $("q").onblur = () => requestAnimationFrame(() => {
@@ -264,6 +287,14 @@ $("hits").onfocusout = (e) => {
 };
 
 function runSearchCommand(q) {
+  if (q.trim().toLowerCase() === "/quit") {
+    if (window.confirm("Close this browser window and all of its tabs?")) {
+      chrome.windows.getCurrent()
+        .then((browserWindow) => chrome.windows.remove(browserWindow.id))
+        .catch(() => { $("status").textContent = "Could not close this browser window."; });
+    }
+    return true;
+  }
   const routed = q.match(/^@?([a-z][a-z0-9-]*)\s+(.+)$/i);
   const shortcut = routed && shortcutFor(routed[1]);
   if (shortcut) { location.href = shortcutUrl(shortcut, routed[2].trim()); return true; }
@@ -495,7 +526,7 @@ addEventListener("pageshow", () => {
 });
 
 const web = (x) => /^https?:/.test(x.url || "");
-const site = (x) => ({ name: x.title || new URL(x.url).hostname, url: x.url });
+const site = (x) => ({ name: x.title?.trim() || new URL(x.url).hostname, url: x.url });
 
 async function readBrowser() {
   const midnight = new Date().setHours(0, 0, 0, 0);
