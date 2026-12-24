@@ -3,12 +3,7 @@
   "name": "Sky Start",
   "version": "3.0",
   "description": "A new tab dashboard with a living sky, weather, shortcuts, and browser activity.",
-  "permissions": [
-    "history",
-    "sessions",
-    "tabs",
-    "favicon"
-  ],
+  "permissions": ["history", "sessions", "tabs", "favicon"],
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   }

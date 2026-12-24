@@ -46,16 +46,30 @@
     const kind = fresh ? describe(now.code)[1] : "",
       cover = fresh ? now.cloud / 100 : 0;
     const code = fresh ? now.code : 0;
-    const tempFeel = !fresh ? "unknown" : now.temp <= 0 ? "freezing"
-      : now.temp <= 10 ? "cold"
-        : now.temp >= 32 ? "hot"
-          : now.temp >= 24 ? "warm" : "mild";
+    const tempFeel = !fresh
+      ? "unknown"
+      : now.temp <= 0
+        ? "freezing"
+        : now.temp <= 10
+          ? "cold"
+          : now.temp >= 32
+            ? "hot"
+            : now.temp >= 24
+              ? "warm"
+              : "mild";
     document.body.dataset.tempFeel = tempFeel;
-    document.body.dataset.weather = code >= 95 ? "storm"
-      : kind === "snow" ? "snow"
-        : kind === "rain" ? "rain"
-          : kind === "fog" ? "fog"
-            : code >= 2 ? "cloud" : "clear";
+    document.body.dataset.weather =
+      code >= 95
+        ? "storm"
+        : kind === "snow"
+          ? "snow"
+          : kind === "rain"
+            ? "rain"
+            : kind === "fog"
+              ? "fog"
+              : code >= 2
+                ? "cloud"
+                : "clear";
     document.documentElement.style.setProperty("--cloud", cover * 0.85);
     $("orb").style.opacity = 1 - cover * 0.7;
     const count =
@@ -80,7 +94,8 @@
   }
 
   function scheduleFrame() {
-    if (still || document.hidden || !drops.length || frameId || frameTimer) return;
+    if (still || document.hidden || !drops.length || frameId || frameTimer)
+      return;
     frameTimer = setTimeout(() => {
       frameTimer = 0;
       frameId = requestAnimationFrame(frame);
@@ -148,22 +163,43 @@
     // Synodic month approximation, suitable for a small visual dashboard.
     const date = new Date();
     const knownNewMoon = Date.UTC(2000, 0, 6, 18, 14);
-    const age = ((date.getTime() - knownNewMoon) / 864e5 % 29.530588 + 29.530588) % 29.530588;
-    const index = Math.round(age / 29.530588 * 8) % 8;
-    const phases = ["New moon", "Waxing crescent", "First quarter", "Waxing gibbous", "Full moon", "Waning gibbous", "Last quarter", "Waning crescent"];
+    const age =
+      ((((date.getTime() - knownNewMoon) / 864e5) % 29.530588) + 29.530588) %
+      29.530588;
+    const index = Math.round((age / 29.530588) * 8) % 8;
+    const phases = [
+      "New moon",
+      "Waxing crescent",
+      "First quarter",
+      "Waxing gibbous",
+      "Full moon",
+      "Waning gibbous",
+      "Last quarter",
+      "Waning crescent",
+    ];
     document.body.classList.toggle("full-moon", index === 4);
     document.body.dataset.moon = String(index);
-    document.documentElement.style.setProperty("--lunar-glow", [0.025, 0.07, 0.13, 0.2, 0.4, 0.2, 0.13, 0.07][index]);
+    document.documentElement.style.setProperty(
+      "--lunar-glow",
+      [0.025, 0.07, 0.13, 0.2, 0.4, 0.2, 0.13, 0.07][index],
+    );
     const hijriDate = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", {
       day: "numeric",
       month: "long",
       year: "numeric",
       era: "short",
     }).format(date);
-    const time = (value) => new Date(value).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-    const sunTimes = city && now?.sunrise && now?.sunset
-      ? `Sunrise ${time(now.sunrise)} · Sunset ${time(now.sunset)} · `
-      : city ? "Sun times loading · " : "";
+    const time = (value) =>
+      new Date(value).toLocaleTimeString(undefined, {
+        hour: "numeric",
+        minute: "2-digit",
+      });
+    const sunTimes =
+      city && now?.sunrise && now?.sunset
+        ? `Sunrise ${time(now.sunrise)} · Sunset ${time(now.sunset)} · `
+        : city
+          ? "Sun times loading · "
+          : "";
     $("celestial").textContent = `${sunTimes}${phases[index]} · ${hijriDate}`;
   }
 
@@ -174,7 +210,8 @@
   }
 
   async function update(force) {
-    if (!city || (!force && now?.sunrise && Date.now() - now.at < 15 * 60e3)) return;
+    if (!city || (!force && now?.sunrise && Date.now() - now.at < 15 * 60e3))
+      return;
     try {
       const data = await get(
         `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m&daily=sunrise,sunset&forecast_days=1&timezone=auto`,
@@ -237,7 +274,10 @@
   label();
   celestial();
   update();
-  setInterval(() => { celestial(); update(); }, 60e3);
+  setInterval(() => {
+    celestial();
+    update();
+  }, 60e3);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stopFrame();
     else scene();
