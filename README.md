@@ -1,6 +1,6 @@
 <div align="center">
 
-<image src="screenshots/image.png" />
+<img src="screenshots/image.png" />
 
 # Sky Start
 

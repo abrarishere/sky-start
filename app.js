@@ -1,4 +1,7 @@
 const $ = (id) => document.getElementById(id);
+
+// Try to place the cursor in Sky Start search when a new tab opens.
+requestAnimationFrame(() => $("q").focus({ preventScroll: true }));
 function load(key, fallback) {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? fallback;
