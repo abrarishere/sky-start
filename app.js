@@ -13,6 +13,68 @@ function save(key, value) {
   } catch {}
 }
 
+const featureDefaults = {
+  weather: true,
+  news: true,
+  skyEffects: true,
+  launchPad: true,
+  tasks: true,
+};
+const savedFeatures = load("sp-dashboard-features", {});
+const dashboardFeatures = Object.fromEntries(
+  Object.entries(featureDefaults).map(([name, fallback]) => [
+    name,
+    typeof savedFeatures[name] === "boolean" ? savedFeatures[name] : fallback,
+  ]),
+);
+function dashboardFeatureEnabled(name) {
+  return dashboardFeatures[name] === true;
+}
+function applyDashboardFeatures() {
+  $("weather").hidden = !dashboardFeatureEnabled("weather");
+  $("news-section").hidden = !dashboardFeatureEnabled("news");
+  $("launch-pad-panel").hidden = !dashboardFeatureEnabled("launchPad");
+  $("tasks-panel").hidden = !dashboardFeatureEnabled("tasks");
+  document.body.classList.toggle(
+    "sky-effects-off",
+    !dashboardFeatureEnabled("skyEffects"),
+  );
+  for (const [name, inputId] of Object.entries({
+    weather: "feature-weather",
+    news: "feature-news",
+    skyEffects: "feature-sky-effects",
+    launchPad: "feature-launch-pad",
+    tasks: "feature-tasks",
+  })) {
+    $(inputId).checked = dashboardFeatureEnabled(name);
+  }
+}
+function setDashboardFeature(name, enabled) {
+  const next = { ...dashboardFeatures, [name]: enabled };
+  try {
+    localStorage.setItem("sp-dashboard-features", JSON.stringify(next));
+  } catch {
+    $("features-status").textContent =
+      "Could not save this setting. Your previous preference is unchanged.";
+    applyDashboardFeatures();
+    return;
+  }
+  dashboardFeatures[name] = enabled;
+  applyDashboardFeatures();
+  const label =
+    name === "skyEffects"
+      ? "Weather effects"
+      : name === "launchPad"
+        ? "Launch pad"
+        : name[0].toUpperCase() + name.slice(1);
+  $("features-status").textContent = `${label} ${enabled ? "enabled" : "disabled"}.`;
+  dispatchEvent(
+    new CustomEvent("dashboardfeaturechange", {
+      detail: { name, enabled },
+    }),
+  );
+}
+
 let favs = load(
   "sp-favs",
   [
@@ -538,7 +600,7 @@ $("search").onsubmit = (e) => {
   location.href = "https://duckduckgo.com/?q=" + encodeURIComponent(q);
 };
 
-const shortcutsDialog = $("shortcuts-dialog");
+const settingsDialog = $("settings-dialog");
 function renderShortcuts() {
   $("shortcut-summary").textContent = searchShortcuts.length
     ? `Prefixes: ${searchShortcuts.map((item) => item.key).join(", ")} · `
@@ -576,11 +638,25 @@ function renderShortcuts() {
     items.push(el("li", { textContent: "No shortcuts saved. Add one below." }));
   $("shortcut-list").replaceChildren(...items);
 }
-function openShortcutSettings() {
+function openSettings(section) {
   renderShortcuts();
-  if (!shortcutsDialog.open) shortcutsDialog.showModal();
+  if (!settingsDialog.open) settingsDialog.showModal();
+  const target = $("settings-" + section);
+  if (target) target.scrollIntoView({ block: "nearest" });
 }
-$("shortcuts-close").onclick = () => shortcutsDialog.close();
+$("settings-open").onclick = () => openSettings("features");
+$("settings-close").onclick = () => settingsDialog.close();
+for (const [name, inputId] of Object.entries({
+  weather: "feature-weather",
+  news: "feature-news",
+  skyEffects: "feature-sky-effects",
+  launchPad: "feature-launch-pad",
+  tasks: "feature-tasks",
+})) {
+  $(inputId).onchange = (event) =>
+    setDashboardFeature(name, event.currentTarget.checked);
+}
+applyDashboardFeatures();
 $("shortcuts-reset").onclick = () => {
   searchShortcuts = defaultSearchShortcuts.map((shortcut) => ({ ...shortcut }));
   save("sp-search-shortcuts", searchShortcuts);
@@ -838,10 +914,10 @@ addEventListener("pageshow", refresh);
 addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
     e.preventDefault();
-    openShortcutSettings();
+    openSettings("search");
     return;
   }
-  if (shortcutsDialog.open) return;
+  if (settingsDialog.open) return;
   if (
     e.ctrlKey ||
     e.metaKey ||

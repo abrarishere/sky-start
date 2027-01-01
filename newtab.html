@@ -24,21 +24,15 @@
       <div id="orb" aria-hidden="true"></div>
       <canvas class="back" id="wx" aria-hidden="true"></canvas>
       <header>
-        <div>
+        <div class="sky-date-controls">
           <div id="date"></div>
+          <button id="settings-open" type="button">Settings</button>
         </div>
         <div id="weather">
           <button id="place" type="button">
             Set your city for live weather
           </button>
-          <form id="cityform" hidden>
-            <input
-              id="city"
-              placeholder="City name, then Enter"
-              aria-label="City"
-              autocomplete="off"
-            />
-          </form>
+          <div id="wx-details"></div>
           <a href="https://open-meteo.com/" id="credit"
             >Weather by Open-Meteo</a
           >
@@ -67,12 +61,12 @@
         />
         <small id="search-hint"
           ><span id="shortcut-summary"></span>Press Tab, then J/K to browse
-          suggestions · Ctrl+K opens shortcut settings · ? opens quick controls
+          suggestions · Ctrl+K opens settings · ? opens quick controls
           · /quit closes this window.</small
         >
         <ul id="hits"></ul>
       </form>
-      <div class="launch">
+      <div class="launch" id="launch-pad-panel">
         <div class="panel-heading">
           <h2>Launch pad</h2>
           <span>PINNED + HISTORY</span>
@@ -87,7 +81,7 @@
         </div>
         <ul id="list"></ul>
       </div>
-      <aside>
+      <aside id="tasks-panel">
         <div class="panel-heading">
           <h2>Tasks</h2>
           <span>LOCAL LIST</span>
@@ -98,6 +92,18 @@
         <ul id="tasks"></ul>
         <p id="stats">Reading history…</p>
       </aside>
+    </section>
+    <section
+      class="news-section"
+      id="news-section"
+      aria-labelledby="news-title"
+    >
+      <div class="news-heading">
+        <h2 id="news-title">News</h2>
+        <button id="news-load" type="button" disabled>Load headlines</button>
+      </div>
+      <p id="news-summary">No subscriptions yet. Add feeds in Settings.</p>
+      <ul id="news-list"></ul>
     </section>
     <dialog id="fav-dialog" aria-labelledby="fav-title">
       <div class="help-head">
@@ -139,48 +145,108 @@
         <kbd>&gt;recent</kbd>, <kbd>&gt;most</kbd>, <kbd>/quit</kbd>
       </p>
     </dialog>
-    <dialog id="shortcuts-dialog" aria-labelledby="shortcuts-title">
+    <dialog id="settings-dialog" aria-labelledby="settings-title">
       <div class="help-head">
-        <h2 id="shortcuts-title">Search shortcuts</h2>
-        <div>
-          <button id="shortcuts-reset" type="button">Restore defaults</button
-          ><button
-            id="shortcuts-close"
-            type="button"
-            aria-label="Close shortcut settings"
-          >
-            Close
-          </button>
-        </div>
+        <h2 id="settings-title">Settings</h2>
+        <button id="settings-close" type="button" aria-label="Close settings">
+          ×
+        </button>
       </div>
-      <p class="shortcut-intro">
-        <span id="shortcut-example"></span> Use {query} in the URL where the
-        search text belongs.
-      </p>
-      <ul id="shortcut-list" aria-label="Saved search shortcuts"></ul>
-      <form id="shortcut-form">
-        <label
-          >Website name<input id="shortcut-name" placeholder="Twitch" required
-        /></label>
-        <label
-          >Shortcut<input
-            id="shortcut-key"
-            placeholder="tw"
-            maxlength="16"
-            required
-        /></label>
-        <label
-          >Search URL with {query}<input
-            id="shortcut-url"
-            placeholder="https://www.twitch.tv/search?term={query}"
-            required
-        /></label>
-        <button type="submit">Add shortcut</button>
-      </form>
-      <p id="shortcut-status" role="status" aria-live="polite"></p>
+      <div class="settings-content">
+        <section class="settings-section" id="settings-features">
+          <h3>Page features</h3>
+          <p>Turn off sections or effects you don’t use.</p>
+          <div class="feature-options">
+            <label
+              ><input id="feature-weather" type="checkbox" /> Show weather</label
+            >
+            <label><input id="feature-news" type="checkbox" /> Show news</label>
+            <label
+              ><input id="feature-sky-effects" type="checkbox" /> Animate
+              weather effects</label
+            >
+            <label
+              ><input id="feature-launch-pad" type="checkbox" /> Show launch
+              pad</label
+            >
+            <label><input id="feature-tasks" type="checkbox" /> Show tasks</label>
+          </div>
+          <p id="features-status" role="status" aria-live="polite"></p>
+        </section>
+        <section class="settings-section" id="settings-weather">
+          <h3>Weather</h3>
+          <p>Choose the city used for current conditions and forecasts.</p>
+          <form id="cityform">
+            <input
+              id="city"
+              placeholder="City name"
+              aria-label="Weather city"
+              autocomplete="off"
+            />
+            <button type="submit">Set city</button>
+          </form>
+          <p id="weather-settings-status" role="status" aria-live="polite"></p>
+        </section>
+        <section class="settings-section" id="settings-search">
+          <div class="settings-section-head">
+            <h3>Search shortcuts</h3>
+            <button id="shortcuts-reset" type="button">Restore defaults</button>
+          </div>
+          <p class="shortcut-intro">
+            <span id="shortcut-example"></span> Use {query} in the URL where the
+            search text belongs.
+          </p>
+          <ul id="shortcut-list" aria-label="Saved search shortcuts"></ul>
+          <form id="shortcut-form">
+            <label
+              >Website name<input id="shortcut-name" placeholder="Twitch" required
+            /></label>
+            <label
+              >Shortcut<input
+                id="shortcut-key"
+                placeholder="tw"
+                maxlength="16"
+                required
+            /></label>
+            <label
+              >Search URL with {query}<input
+                id="shortcut-url"
+                placeholder="https://www.twitch.tv/search?term={query}"
+                required
+            /></label>
+            <button type="submit">Add shortcut</button>
+          </form>
+          <p id="shortcut-status" role="status" aria-live="polite"></p>
+        </section>
+        <section class="settings-section" id="settings-news">
+          <h3>News subscriptions</h3>
+          <p>
+            Import or export RSS subscriptions as OPML. Feeds are only fetched
+            when you choose to load headlines.
+          </p>
+          <div class="news-tools">
+            <button id="news-import" type="button">Import OPML</button>
+            <input
+              id="news-file"
+              type="file"
+              accept=".opml,.xml,application/xml,text/xml"
+              hidden
+            />
+            <button id="news-export" type="button" disabled>Export OPML</button>
+          </div>
+          <label class="news-image-setting">
+            <input id="news-images" type="checkbox" checked />
+            Show images when feeds or articles provide them
+          </label>
+          <p id="news-status" role="status" aria-live="polite">
+            No subscriptions imported.
+          </p>
+        </section>
+      </div>
     </dialog>
 
     <script src="app.js"></script>
     <script src="weather.js"></script>
+    <script src="news.js"></script>
   </body>
 </html>

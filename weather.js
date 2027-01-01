@@ -6,6 +6,9 @@
   const F = navigator.language === "en-US";
   let city = load("sp-city", null),
     now = load("sp-wx", null);
+  let weatherEnabled = dashboardFeatureEnabled("weather"),
+    skyEffectsEnabled = dashboardFeatureEnabled("skyEffects");
+  let weatherController = null;
   let W = 0,
     H = 0,
     drops = [],
@@ -15,6 +18,7 @@
     frameId = 0,
     frameTimer = 0;
   const rand = (a, b) => a + Math.random() * (b - a);
+  $("city").value = city?.name || "";
 
   function describe(c) {
     if (c >= 95) return ["thunderstorm", "rain"];
@@ -27,6 +31,21 @@
       ["clear", "mostly clear", "partly cloudy", "overcast"][c] || "clear",
       "",
     ];
+  }
+
+  function windDirection(degrees) {
+    if (!Number.isFinite(degrees)) return "";
+    return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][
+      Math.round(degrees / 45) % 8
+    ];
+  }
+
+  function uvLevel(index) {
+    if (index < 3) return "Low";
+    if (index < 6) return "Moderate";
+    if (index < 8) return "High";
+    if (index < 11) return "Very high";
+    return "Extreme";
   }
 
   // one soft cloud puff, drawn once and reused
@@ -42,7 +61,7 @@
   function scene() {
     W = canvas.width = canvas.clientWidth;
     H = canvas.height = canvas.clientHeight;
-    const fresh = city && now;
+    const fresh = weatherEnabled && city && now;
     const kind = fresh ? describe(now.code)[1] : "",
       cover = fresh ? now.cloud / 100 : 0;
     const code = fresh ? now.code : 0;
@@ -72,15 +91,26 @@
                 : "clear";
     document.documentElement.style.setProperty("--cloud", cover * 0.85);
     $("orb").style.opacity = 1 - cover * 0.7;
-    const count =
-      kind === "rain" ? (now.code < 60 ? 50 : 110) : kind === "snow" ? 90 : 0;
+    const count = !skyEffectsEnabled
+      ? 0
+      : kind === "rain"
+        ? now.code < 60
+          ? 20
+          : 44
+        : kind === "snow"
+          ? 36
+          : 0;
     drops = Array.from({ length: count }, () => ({
       x: rand(0, W),
       y: rand(0, H),
       z: rand(0.35, 1),
       snow: kind === "snow",
     }));
-    const banks = kind === "fog" ? 10 : Math.round(cover * 8);
+    const banks = skyEffectsEnabled
+      ? kind === "fog"
+        ? 6
+        : Math.round(cover * 5)
+      : 0;
     clouds = Array.from({ length: banks }, () => ({
       x: rand(0, W),
       y: kind === "fog" ? rand(H * 0.35, H) : rand(-40, H * 0.4),
@@ -99,7 +129,7 @@
     frameTimer = setTimeout(() => {
       frameTimer = 0;
       frameId = requestAnimationFrame(frame);
-    }, 80);
+    }, 24);
   }
 
   function stopFrame() {
@@ -150,6 +180,7 @@
   }
 
   function label(note) {
+    $("weather-settings-status").textContent = note || "";
     $("place").textContent =
       note ||
       (!city
@@ -157,6 +188,43 @@
         : !now
           ? "Loading weather…"
           : `${Math.round(now.temp)}°C / ${Math.round((now.temp * 9) / 5 + 32)}°F, ${describe(now.code)[0]} in ${city.name}`);
+    $("wx-details").textContent =
+      !note && city && now
+        ? [
+            [
+              now.apparent != null
+                ? `Feels like ${Math.round(now.apparent)}°C`
+                : "",
+              now.humidity != null ? `Humidity ${now.humidity}%` : "",
+              Number.isFinite(now.wind)
+                ? `Wind ${Math.round(now.wind)} km/h${windDirection(now.windDirection) ? ` ${windDirection(now.windDirection)}` : ""}`
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" · "),
+            [
+              now.cloud != null ? `Clouds ${now.cloud}%` : "",
+              now.precipitation != null
+                ? `Precip ${Math.round(now.precipitation * 10) / 10} mm`
+                : "",
+              now.rainChance != null ? `Rain chance ${now.rainChance}%` : "",
+            ]
+              .filter(Boolean)
+              .join(" · "),
+            [
+              now.high != null && now.low != null
+                ? `Today ${Math.round(now.low)}°–${Math.round(now.high)}°C`
+                : "",
+              now.uvMax != null
+                ? `Max UV ${uvLevel(now.uvMax)} (${Math.round(now.uvMax * 10) / 10})`
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" · "),
+          ]
+            .filter(Boolean)
+            .join("\n")
+        : "";
   }
 
   function celestial() {
@@ -203,25 +271,44 @@
     $("celestial").textContent = `${sunTimes}${phases[index]} · ${hijriDate}`;
   }
 
-  async function get(url) {
-    const r = await fetch(url);
+  async function get(url, signal) {
+    const r = await fetch(url, signal ? { signal } : undefined);
     if (!r.ok) throw new Error(r.status);
     return r.json();
   }
 
   async function update(force) {
-    if (!city || (!force && now?.sunrise && Date.now() - now.at < 15 * 60e3))
+    if (
+      !weatherEnabled ||
+      !city ||
+      (!force &&
+        now?.sunrise &&
+        now.apparent != null &&
+        now.humidity != null &&
+        Date.now() - now.at < 15 * 60e3)
+    )
       return;
+    const controller = new AbortController();
+    weatherController = controller;
     try {
       const data = await get(
-        `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m&daily=sunrise,sunset&forecast_days=1&timezone=auto`,
+        `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset,precipitation_probability_max,temperature_2m_max,temperature_2m_min,uv_index_max&forecast_days=1&timezone=auto&wind_speed_unit=kmh`,
+        controller.signal,
       );
       const c = data.current;
       now = {
         temp: c.temperature_2m,
+        apparent: c.apparent_temperature,
+        humidity: c.relative_humidity_2m,
+        precipitation: c.precipitation,
         code: c.weather_code,
         cloud: c.cloud_cover,
         wind: c.wind_speed_10m,
+        windDirection: c.wind_direction_10m,
+        rainChance: data.daily?.precipitation_probability_max?.[0],
+        high: data.daily?.temperature_2m_max?.[0],
+        low: data.daily?.temperature_2m_min?.[0],
+        uvMax: data.daily?.uv_index_max?.[0],
         sunrise: data.daily?.sunrise?.[0],
         sunset: data.daily?.sunset?.[0],
         at: Date.now(),
@@ -231,18 +318,22 @@
       celestial();
       scene();
     } catch {
+      if (controller.signal.aborted) return;
       // never show old weather as if it were live
       if (!now || Date.now() - now.at > 60 * 60e3) {
         now = null;
         scene();
         label("Weather unavailable. Click to change city.");
       }
+    } finally {
+      if (weatherController === controller) weatherController = null;
     }
   }
 
   $("place").onclick = () => {
-    $("cityform").hidden = !$("cityform").hidden;
+    openSettings("weather");
     $("city").focus();
+    $("city").select();
   };
   $("cityform").onsubmit = async (e) => {
     e.preventDefault();
@@ -260,14 +351,29 @@
       now = null;
       save("sp-city", city);
       save("sp-wx", null);
-      $("cityform").hidden = true;
       e.target.reset();
+      $("city").value = city.name;
       label();
       update(true);
     } catch {
       label("Couldn’t search. Check your connection.");
     }
   };
+
+  addEventListener("dashboardfeaturechange", (event) => {
+    const { name, enabled } = event.detail || {};
+    if (name === "weather") {
+      weatherEnabled = enabled;
+      if (!weatherEnabled) weatherController?.abort();
+      scene();
+      label();
+      celestial();
+      if (weatherEnabled) update(true);
+    } else if (name === "skyEffects") {
+      skyEffectsEnabled = enabled;
+      scene();
+    }
+  });
 
   new ResizeObserver(scene).observe(canvas);
   scene();
@@ -276,7 +382,7 @@
   update();
   setInterval(() => {
     celestial();
-    update();
+    if (weatherEnabled) update();
   }, 60e3);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stopFrame();
